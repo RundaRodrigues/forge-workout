@@ -2,7 +2,7 @@ export const PROGRAMS = {
   'lv-ppl': {
     id: 'lv-ppl',
     name: 'PPL Hipertrofia & Queima',
-    description: 'Push / Pull / Pernas — 5× por semana. Foco em massa muscular, densidade e gasto calórico.',
+    description: 'Push / Pull / Pernas — 5× por semana. Low volume com progressão, densidade e gasto calórico.',
     frequency: 5,
     days: [
       {
@@ -12,12 +12,10 @@ export const PROGRAMS = {
         category: 'push',
         exercises: [
           { exerciseId: 'bench-press',   sets: 3, repRange: [8, 10] },
-          { exerciseId: 'overhead-press',sets: 3, repRange: [8, 10] },
-          { exerciseId: 'incline-press', sets: 3, repRange: [10, 12] },
-          { exerciseId: 'dumbbell-press', sets: 3, repRange: [8, 12] },
-          { exerciseId: 'lateral-raise', sets: 3, repRange: [12, 20]},
-          { exerciseId: 'machine-fly',   sets: 3, repRange: [12, 15]},
-          { exerciseId: 'triceps-pushdown', sets: 3, repRange: [12, 15]},
+          { exerciseId: 'overhead-press',sets: 2, repRange: [8, 10] },
+          { exerciseId: 'incline-press', sets: 2, repRange: [10, 12] },
+          { exerciseId: 'lateral-raise', sets: 2, repRange: [12, 20]},
+          { exerciseId: 'triceps-pushdown', sets: 2, repRange: [12, 15]},
         ],
       },
       {
@@ -28,11 +26,9 @@ export const PROGRAMS = {
         exercises: [
           { exerciseId: 'pullup',       sets: 3, repRange: [6, 10] },
           { exerciseId: 'barbell-row',   sets: 3, repRange: [8, 12] },
-          { exerciseId: 'lat-pulldown', sets: 3, repRange: [10, 12] },
-          { exerciseId: 'seated-cable-row', sets: 3, repRange: [10, 12] },
-          { exerciseId: 'face-pull',    sets: 3, repRange: [15, 20]},
-          { exerciseId: 'rear-delt-fly', sets: 3, repRange: [12, 20]},
-          { exerciseId: 'bicep-curl',   sets: 3, repRange: [10, 15]},
+          { exerciseId: 'seated-cable-row', sets: 2, repRange: [10, 12] },
+          { exerciseId: 'face-pull',    sets: 2, repRange: [15, 20]},
+          { exerciseId: 'bicep-curl',   sets: 2, repRange: [10, 15]},
         ],
       },
       {
@@ -43,12 +39,11 @@ export const PROGRAMS = {
         exercises: [
           { exerciseId: 'squat',              sets: 3, repRange: [8, 10] },
           { exerciseId: 'romanian-deadlift',  sets: 3, repRange: [8, 12] },
-          { exerciseId: 'leg-curl',           sets: 3, repRange: [12, 15]},
-          { exerciseId: 'leg-press',          sets: 3, repRange: [10, 15] },
-          { exerciseId: 'leg-extension',      sets: 3, repRange: [12, 20] },
-          { exerciseId: 'calf-raise',         sets: 4, repRange: [15, 25]},
-          { exerciseId: 'lateral-raise',      sets: 3, repRange: [12, 20]},
-          { exerciseId: 'wrist-curl',         sets: 3, repRange: [12, 20]},
+          { exerciseId: 'leg-press',          sets: 2, repRange: [10, 15] },
+          { exerciseId: 'leg-curl',           sets: 2, repRange: [12, 15]},
+          { exerciseId: 'calf-raise',         sets: 2, repRange: [15, 25]},
+          { exerciseId: 'lateral-raise',      sets: 2, repRange: [12, 20]},
+          { exerciseId: 'wrist-curl',         sets: 2, repRange: [12, 20]},
         ],
       },
     ],
