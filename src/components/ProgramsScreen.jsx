@@ -1,6 +1,6 @@
 import { useState } from 'react'
+import { House, Dumbbell, Eye, Play, Settings2 } from 'lucide-react'
 import { PROGRAMS } from '../data/programs.js'
-import { EXERCISES } from '../data/exercises.js'
 import { calcPlannedWorkoutCalories, formatCalories } from '../data/calories.js'
 import WorkoutPreviewModal from './WorkoutPreviewModal.jsx'
 
@@ -39,15 +39,16 @@ export default function ProgramsScreen({
   const isHomeProgram = trainingMode === 'home'
 
   return (
-    <div className="screen animate-in">
+    <main className="screen programs-screen animate-in" id="main-content" tabIndex={-1}>
       <div style={{ paddingTop: 8 }}>
-        <div className="row-between" style={{ marginBottom: 12 }}>
+        <div className="program-heading" style={{ marginBottom: 12 }}>
           <div>
             <h1 className="h2">{program.name}</h1>
             <p className="caption mt-8">{program.description}</p>
           </div>
           {/* Profile chip */}
           <button
+            className="profile-button"
             onClick={onChangeGender}
             style={{
               display: 'flex', alignItems: 'center', gap: 6,
@@ -59,14 +60,14 @@ export default function ProgramsScreen({
               cursor: 'pointer', flexShrink: 0,
             }}
           >
-            {genderInfo.icon} {genderInfo.label}
+            <Settings2 size={16} aria-hidden="true" /> {genderInfo.label}
           </button>
         </div>
       </div>
 
-      <div className="card mt-8" style={{ background: 'var(--grad-glow)', borderColor: 'rgba(255,122,26,.2)' }}>
+      <div className="program-summary mt-16">
         <div className="row gap-12">
-          <span style={{ fontSize: 28 }}>{isHomeProgram ? '🏠' : '🔬'}</span>
+          {isHomeProgram ? <House size={24} aria-hidden="true" /> : <Dumbbell size={24} aria-hidden="true" />}
           <div>
             <p style={{ fontSize: 14, fontWeight: 700 }}>
               {isHomeProgram ? 'Casa: Barra + Calistenia' : 'Foco Massa + Queima'}
@@ -82,28 +83,29 @@ export default function ProgramsScreen({
         </div>
       </div>
 
-      <div className="card mt-12">
+      <section className="program-mode mt-24" aria-label="Local de treino">
         <p className="label mb-8">Módulo de treino</p>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <div className="segmented-control">
           {[
-            { id: 'gym', label: 'Academia', icon: '🏋️' },
-            { id: 'home', label: 'Casa', icon: '🏠' },
+            { id: 'gym', label: 'Academia', icon: Dumbbell },
+            { id: 'home', label: 'Casa', icon: House },
           ].map(mode => {
             const active = trainingMode === mode.id
             return (
               <button
                 key={mode.id}
                 type="button"
-                className={`btn ${active ? 'btn-primary' : 'btn-ghost'}`}
+                className={`segment ${active ? 'active' : ''}`}
+                aria-pressed={active}
                 style={{ fontSize: 13 }}
                 onClick={() => onChangeTrainingMode(mode.id)}
               >
-                {mode.icon} {mode.label}
+                <mode.icon size={18} aria-hidden="true" /> {mode.label}
               </button>
             )
           })}
         </div>
-      </div>
+      </section>
 
       <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
         {program.days.map(day => (
@@ -124,7 +126,7 @@ export default function ProgramsScreen({
         />
       )}
 
-      <div className="card mt-16" style={{ opacity: .6 }}>
+      <section className="weekly-schedule mt-24">
         <p className="label mb-8">Estrutura semanal</p>
         <div style={{ display: 'flex', gap: 6 }}>
           {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d, i) => {
@@ -135,7 +137,8 @@ export default function ProgramsScreen({
                 <p style={{ fontSize: 10, color: 'var(--text-3)', marginBottom: 4 }}>{d}</p>
                 <div style={{
                   height: 28, borderRadius: 6,
-                  background: isWorkout ? 'var(--grad)' : 'var(--surface-2)',
+                  background: isWorkout ? 'var(--surface-3)' : 'var(--surface)',
+                  color: isWorkout ? 'var(--text)' : 'var(--text-3)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   fontSize: 11, fontWeight: 700,
                 }}>
@@ -145,13 +148,13 @@ export default function ProgramsScreen({
             )
           })}
         </div>
-        <p className="caption mt-12" style={{ opacity: .5 }}>
+        <p className="caption mt-12">
           Seg–Sex = {weeklyPlan.slice(0, 5).join(' / ')} · fim de semana = descanso
         </p>
-      </div>
+      </section>
 
       {/* Change gender */}
-      <div className="card mt-12" style={{ opacity: .7 }}>
+      <div className="profile-summary mt-24">
         <div className="row-between">
           <div>
             <p style={{ fontSize: 13, fontWeight: 600 }}>Perfil de treino</p>
@@ -166,7 +169,7 @@ export default function ProgramsScreen({
           </button>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -175,31 +178,24 @@ function DayCard({ day, onPreview, onStart }) {
   const calories = calcPlannedWorkoutCalories(day)
 
   return (
-    <div className="card">
+    <article className="card program-day">
       <div className="row-between" style={{ marginBottom: 12 }}>
         <div>
           <span className={`tag tag-${day.category}`}>{day.name}</span>
           <p className="h3" style={{ marginTop: 6 }}>{day.subtitle}</p>
           <p className="caption mt-8">{day.exercises.length} exercícios · {totalSets} sets · {formatCalories(calories)}</p>
         </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          {day.exercises.map(({ exerciseId }) => {
-            const ex = EXERCISES[exerciseId]
-            return (
-              <span key={exerciseId} style={{ fontSize: 18 }} title={ex?.name}>{ex?.emoji}</span>
-            )
-          })}
-        </div>
+        <Dumbbell size={24} className="muted-icon" aria-hidden="true" />
       </div>
 
       <div className="row gap-8">
         <button className="btn btn-ghost w-full" style={{ fontSize: 13 }} onClick={onPreview}>
-          👁 Ver treino
+          <Eye size={18} aria-hidden="true" /> Ver treino
         </button>
         <button className="btn btn-primary w-full" style={{ fontSize: 13 }} onClick={onStart}>
-          🔥 Iniciar
+          <Play size={18} aria-hidden="true" /> Iniciar
         </button>
       </div>
-    </div>
+    </article>
   )
 }

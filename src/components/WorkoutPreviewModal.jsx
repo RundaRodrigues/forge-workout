@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+import { Dumbbell, Play, X } from 'lucide-react'
 import { EXERCISES } from '../data/exercises.js'
 import { calcPlannedWorkoutCalories, formatCalories } from '../data/calories.js'
 
@@ -8,6 +10,19 @@ const CAT_COLOR = {
 }
 
 export default function WorkoutPreviewModal({ day, onClose, onStart }) {
+  const dialogRef = useRef(null)
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!day || !dialog) return
+    const opener = document.activeElement
+    dialog.showModal()
+    return () => {
+      dialog.close()
+      queueMicrotask(() => {
+        if (opener?.isConnected) opener.focus({ preventScroll: true })
+      })
+    }
+  }, [day])
   if (!day) return null
 
   const totalSets = day.exercises.reduce((a, e) => a + e.sets, 0)
@@ -15,10 +30,14 @@ export default function WorkoutPreviewModal({ day, onClose, onStart }) {
   const calories = calcPlannedWorkoutCalories(day)
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="preview-title"
+      onCancel={onClose}
       style={{
         position: 'fixed', inset: 0, zIndex: 400,
-        background: 'rgba(7,7,15,.88)',
+        margin: 0, border: 0, maxWidth: 'none', maxHeight: 'none', width: '100%', height: '100%', color: 'var(--text)',
+        background: 'rgba(18,20,20,.88)',
         backdropFilter: 'blur(14px)',
         display: 'flex', alignItems: 'flex-end',
         animation: 'fadeIn .2s ease',
@@ -28,9 +47,9 @@ export default function WorkoutPreviewModal({ day, onClose, onStart }) {
       <div
         onClick={e => e.stopPropagation()}
         style={{
-          width: '100%', maxWidth: 430, margin: '0 auto',
+          width: '100%', maxWidth: 680, margin: '0 auto',
           background: 'var(--surface)',
-          borderRadius: '24px 24px 0 0',
+          borderRadius: '8px 8px 0 0',
           border: '1px solid var(--border)',
           maxHeight: '88dvh',
           display: 'flex', flexDirection: 'column',
@@ -55,22 +74,23 @@ export default function WorkoutPreviewModal({ day, onClose, onStart }) {
               >
                 {day.name}
               </span>
-              <h2 className="h2">{day.subtitle}</h2>
+              <h2 className="h2" id="preview-title">{day.subtitle}</h2>
               <p className="caption" style={{ marginTop: 4 }}>
                 {day.exercises.length} exercícios · {totalSets} sets · {formatCalories(calories)}
               </p>
             </div>
             <button
+              aria-label="Fechar detalhes do treino"
               onClick={onClose}
               style={{
                 background: 'var(--surface-2)', border: '1px solid var(--border)',
-                borderRadius: '50%', width: 32, height: 32,
+                borderRadius: 6, width: 44, height: 44,
                 color: 'var(--text-2)', fontSize: 16, cursor: 'pointer',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 flexShrink: 0, marginTop: 2,
               }}
             >
-              ×
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
 
@@ -78,7 +98,7 @@ export default function WorkoutPreviewModal({ day, onClose, onStart }) {
         </div>
 
         {/* Scrollable exercise list */}
-        <div style={{ overflowY: 'auto', flex: 1, padding: '0 20px' }}>
+        <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', flex: 1, padding: '0 20px' }}>
           {day.exercises.map(({ exerciseId, sets, repRange }, idx) => {
             const ex = EXERCISES[exerciseId]
             if (!ex) return null
@@ -99,7 +119,7 @@ export default function WorkoutPreviewModal({ day, onClose, onStart }) {
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       flexShrink: 0,
                     }}>
-                      {ex.emoji}
+                      <Dumbbell size={20} aria-hidden="true" />
                     </span>
                     <div>
                       <p style={{ fontSize: 14, fontWeight: 700 }}>{ex.name}</p>
@@ -111,7 +131,7 @@ export default function WorkoutPreviewModal({ day, onClose, onStart }) {
                       {sets}×{repRange[0]}–{repRange[1]}
                     </p>
                     <p className="caption" style={{ fontSize: 11 }}>
-                      {Math.round(ex.rest.recommended / 60)}min descanso
+                      {ex.rest.recommended}s descanso
                     </p>
                   </div>
                 </div>
@@ -151,10 +171,10 @@ export default function WorkoutPreviewModal({ day, onClose, onStart }) {
             style={{ fontSize: 16, padding: '16px' }}
             onClick={() => { onClose(); onStart(day) }}
           >
-            🔥 Iniciar {day.name} Day
+            <Play size={18} aria-hidden="true" /> Iniciar {day.name}
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   )
 }

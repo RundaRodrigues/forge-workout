@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { ChartNoAxesCombined, Trophy, Dumbbell } from 'lucide-react'
 import { EXERCISES, calcE1RM } from '../data/exercises.js'
 import { calcCardioCalories, calcWorkoutCalories, formatCalories, getCardioOption } from '../data/calories.js'
 
@@ -47,13 +48,13 @@ export default function HistoryScreen({ history, onDelete }) {
 
   if (history.length === 0) {
     return (
-      <div className="screen" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 16 }}>
-        <div style={{ fontSize: 48 }}>📊</div>
-        <h2 className="h3" style={{ textAlign: 'center' }}>Nenhum treino registrado</h2>
+      <main className="screen" id="main-content" tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: 16 }}>
+        <ChartNoAxesCombined size={40} className="muted-icon" aria-hidden="true" />
+        <h1 className="h3" style={{ textAlign: 'center' }}>Nenhum treino registrado</h1>
         <p className="caption" style={{ textAlign: 'center', maxWidth: 260 }}>
           Complete seu primeiro treino para ver o histórico aqui.
         </p>
-      </div>
+      </main>
     )
   }
 
@@ -97,7 +98,7 @@ export default function HistoryScreen({ history, onDelete }) {
   const totalCalories = filteredHistory.reduce((acc, workout) => acc + calcWorkoutCalories(workout), 0)
 
   return (
-    <div className="screen animate-in">
+    <div className="screen animate-in" role="main" id="main-content" tabIndex={-1}>
       <div style={{ paddingTop: 8 }}>
         <h1 className="h2">Histórico</h1>
         <p className="caption mt-8">Sua jornada de força</p>
@@ -150,11 +151,12 @@ export default function HistoryScreen({ history, onDelete }) {
       )}
 
       {/* Best lifts section */}
-      {Object.keys(periodBest).length > 0 && (
+      {Object.values(periodBest).some(value => value > 0) && (
         <>
-          <h2 className="h3 mb-12">🏆 Melhores do período</h2>
+          <h2 className="h3 mb-12 row gap-8"><Trophy size={18} aria-hidden="true" /> Melhores do período</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
             {Object.entries(periodBest)
+              .filter(([, value]) => value > 0)
               .sort(([, a], [, b]) => b - a)
               .map(([exId, e1rm]) => {
                 const ex = EXERCISES[exId]
@@ -162,7 +164,7 @@ export default function HistoryScreen({ history, onDelete }) {
                 return (
                   <div key={exId} className="card-2 row-between">
                     <div className="row gap-8">
-                      <span>{ex.emoji}</span>
+                      <Dumbbell size={18} className="muted-icon" aria-hidden="true" />
                       <div>
                         <p style={{ fontSize: 13, fontWeight: 600 }}>{ex.name}</p>
                         <p className="caption">1RM estimado</p>
@@ -216,7 +218,7 @@ function WorkoutEntry({ workout, volume, sets, duration, calories, prExercises, 
   }
 
   return (
-    <div className="history-card" onClick={() => { setExpanded(e => !e); setConfirming(false) }}>
+    <div className="history-card">
       <div className="history-header">
         <div>
           <span className={`tag tag-${workout.category}`}>{workout.dayName}</span>
@@ -259,7 +261,7 @@ function WorkoutEntry({ workout, volume, sets, duration, calories, prExercises, 
               <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
                 <div className="row-between">
                   <div className="row gap-8">
-                    <span>{ex.emoji}</span>
+                    <Dumbbell size={16} className="muted-icon" aria-hidden="true" />
                     <span style={{ fontSize: 13, fontWeight: 600 }}>{ex.name}</span>
                     {isPR && <span className="tag tag-pr" style={{ fontSize: 10 }}>PR</span>}
                     {e.active === false && <span className="tag" style={{ fontSize: 10 }}>Pausado</span>}
@@ -287,9 +289,9 @@ function WorkoutEntry({ workout, volume, sets, duration, calories, prExercises, 
       )}
 
       <div style={{ marginTop: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <p className="caption" style={{ opacity: .4, fontSize: 11 }}>
-          {expanded ? '▲ fechar' : '▼ detalhes'}
-        </p>
+        <button className="btn btn-ghost" style={{ fontSize: 12 }} aria-expanded={expanded} onClick={() => { setExpanded(value => !value); setConfirming(false) }}>
+          {expanded ? 'Fechar detalhes' : 'Ver detalhes'}
+        </button>
         {expanded && (
           confirming ? (
             <div className="row gap-8" onClick={e => e.stopPropagation()}>

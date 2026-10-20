@@ -58,8 +58,8 @@ export default function RestTimerOverlay({
         <svg width="220" height="220" viewBox="0 0 220 220">
           <defs>
             <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ff3b3b" />
-              <stop offset="100%" stopColor="#ff7a1a" />
+              <stop offset="0%" stopColor="var(--orange)" />
+              <stop offset="100%" stopColor="var(--orange)" />
             </linearGradient>
           </defs>
           <circle

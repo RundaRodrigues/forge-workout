@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ArrowRight, Play, Eye, Dumbbell, Moon, Flame, Check } from 'lucide-react'
 import { PROGRAMS, getTodaySchedule } from '../data/programs.js'
 import { EXERCISES } from '../data/exercises.js'
 import { calcPlannedWorkoutCalories, calcWorkoutCalories, formatCalories } from '../data/calories.js'
@@ -46,11 +47,11 @@ export default function HomeScreen({ history, activeWorkout, programId, onStartW
 
   return (
     <>
-    <div className="screen animate-in">
+    <main className="screen home-screen animate-in" id="main-content" tabIndex={-1}>
       {/* Header */}
-      <div style={{ paddingTop: 8 }}>
+      <div className="home-heading">
         <div className="row-between" style={{ marginBottom: 8 }}>
-          <p className="caption">{getGreeting()} 👋</p>
+          <div><p className="forge-wordmark" translate="no">FORGE<span /></p><p className="caption mt-8">{getGreeting()}</p></div>
           {driveSync}
         </div>
         <h1 className="h1">
@@ -58,7 +59,7 @@ export default function HomeScreen({ history, activeWorkout, programId, onStartW
             ? 'Treino em andamento'
             : isRestDay
               ? 'Dia de descanso'
-              : <><span className="text-grad">{today.name} Day</span> te espera</>
+              : <>Hoje é dia de <span className="text-grad">{today.name}</span></>
           }
         </h1>
       </div>
@@ -69,21 +70,21 @@ export default function HomeScreen({ history, activeWorkout, programId, onStartW
           <div className="week-day" key={i}>
             <span className="week-day-label">{day.label}</span>
             <div className={`week-day-dot ${day.worked ? 'done' : ''} ${day.isToday && !day.worked ? 'today' : ''}`}>
-              {day.worked ? '✓' : day.isToday ? '•' : ''}
+              {day.worked ? <Check size={16} aria-hidden="true" /> : day.isToday ? <span className="today-mark" /> : ''}
             </div>
           </div>
         ))}
       </div>
 
       {/* Stats */}
-      <div className="stat-grid mt-16">
+      <div className="stat-grid home-stats mt-16">
         <div className="stat-box">
           <div className="stat-value grad">{weekWorkouts.length}</div>
           <div className="label">Treinos na semana</div>
         </div>
         <div className="stat-box">
           <div className="stat-value grad">{totalSets}</div>
-          <div className="label">Sets concluídos</div>
+          <div className="label">Séries concluídas</div>
         </div>
         <div className="stat-box">
           <div className="stat-value" style={{ fontSize: 20 }}>
@@ -101,25 +102,25 @@ export default function HomeScreen({ history, activeWorkout, programId, onStartW
 
       {/* Today's workout card */}
       {activeWorkout ? (
-        <div className="card mt-16" style={{ background: 'var(--grad-glow)', borderColor: 'rgba(255,122,26,.2)' }}>
+        <section className="card today-workout mt-16">
           <div className="row-between">
             <div>
               <p className="label">EM ANDAMENTO</p>
               <p className="h3" style={{ marginTop: 4 }}>{activeWorkout.dayName}</p>
             </div>
-            <span className="pulse" style={{ fontSize: 28 }}>🔥</span>
+            <Flame size={28} aria-hidden="true" />
           </div>
           <button
             className="btn btn-primary w-full mt-12"
             onClick={() => setScreen('workout')}
           >
-            Continuar Treino →
+            Continuar treino <ArrowRight size={18} aria-hidden="true" />
           </button>
-        </div>
+        </section>
       ) : isRestDay ? (
-        <div className="card mt-16" style={{ opacity: .7 }}>
+        <div className="card today-workout mt-16">
           <div className="text-center" style={{ padding: '12px 0' }}>
-            <div style={{ fontSize: 40, marginBottom: 8 }}>😴</div>
+            <Moon size={32} style={{ marginBottom: 12 }} aria-hidden="true" />
             <p className="h3">Recuperação ativa</p>
             <p className="caption mt-8">O músculo cresce no descanso. Aproveite.</p>
           </div>
@@ -128,7 +129,7 @@ export default function HomeScreen({ history, activeWorkout, programId, onStartW
           </button>
         </div>
       ) : (
-        <div className="card mt-16">
+        <section className="card today-workout mt-16">
           <div className="row-between mb-12">
             <div>
               <span className={`tag tag-${today.category}`}>{today.name}</span>
@@ -147,7 +148,7 @@ export default function HomeScreen({ history, activeWorkout, programId, onStartW
             const ex = EXERCISES[exerciseId]
             return (
               <div key={exerciseId} className="row gap-8" style={{ marginBottom: 8 }}>
-                <span style={{ fontSize: 16 }}>{ex.emoji}</span>
+                <Dumbbell size={16} className="muted-icon" aria-hidden="true" />
                 <span style={{ fontSize: 13, flex: 1 }}>{ex.name}</span>
                 <span className="caption" style={{ whiteSpace: 'nowrap' }}>{sets}×{repRange[0]}–{repRange[1]}</span>
               </div>
@@ -164,16 +165,16 @@ export default function HomeScreen({ history, activeWorkout, programId, onStartW
               className="btn btn-ghost w-full"
               onClick={() => setPreviewDay(today)}
             >
-              👁 Ver treino
+              <Eye size={18} aria-hidden="true" /> Ver treino
             </button>
             <button
               className="btn btn-primary w-full"
               onClick={() => onStartWorkout(today)}
             >
-              🔥 Iniciar
+              <Play size={18} aria-hidden="true" /> Iniciar
             </button>
           </div>
-        </div>
+        </section>
       )}
 
       {/* Recent workouts */}
@@ -209,7 +210,7 @@ export default function HomeScreen({ history, activeWorkout, programId, onStartW
           })}
         </>
       )}
-    </div>
+    </main>
 
     {previewDay && (
       <WorkoutPreviewModal

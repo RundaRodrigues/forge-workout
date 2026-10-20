@@ -238,6 +238,7 @@ export default function App() {
 
   return (
     <>
+      <a href="#main-content" className="skip-link">Pular para o conteúdo</a>
       {renderScreen()}
       {restTimer && restTimer.minimized && (
         <RestTimerChip

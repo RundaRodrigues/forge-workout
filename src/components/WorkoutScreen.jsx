@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { ClipboardList, Flag, Timer, Dumbbell } from 'lucide-react'
 import { EXERCISES, calcRecommendedRest, calcE1RM } from '../data/exercises.js'
 import { CARDIO_OPTIONS, calcCardioCalories, calcWorkoutCalories, formatCalories, getCardioOption } from '../data/calories.js'
 
@@ -34,11 +35,11 @@ export default function WorkoutScreen({ activeWorkout, onUpdateWorkout, onFinish
   }, [activeWorkout?.startTime])
 
   if (!activeWorkout) return (
-    <div className="screen" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16 }}>
-      <div style={{ fontSize: 48 }}>💪</div>
+    <main className="screen" id="main-content" tabIndex={-1} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16 }}>
+      <Dumbbell size={40} strokeWidth={1.5} className="muted-icon" aria-hidden="true" />
       <p className="h3" style={{ textAlign: 'center' }}>Nenhum treino ativo</p>
       <p className="caption" style={{ textAlign: 'center' }}>Inicie um treino pela tela Início</p>
-    </div>
+    </main>
   )
 
   const currentExercise = activeWorkout.exercises[selectedExIdx]
@@ -169,6 +170,8 @@ export default function WorkoutScreen({ activeWorkout, onUpdateWorkout, onFinish
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {/* Plan toggle */}
           <button
+            className="btn"
+            aria-expanded={planOpen}
             onClick={() => setPlanOpen(o => !o)}
             style={{
               background: planOpen ? `${categoryColor}22` : 'var(--surface-2)',
@@ -180,7 +183,7 @@ export default function WorkoutScreen({ activeWorkout, onUpdateWorkout, onFinish
               whiteSpace: 'nowrap',
             }}
           >
-            📋 Plano
+            <ClipboardList size={16} aria-hidden="true" /> Plano
           </button>
           <div style={{ textAlign: 'right' }}>
             <p className="volume-badge">{totalVolume}kg</p>
@@ -274,7 +277,7 @@ export default function WorkoutScreen({ activeWorkout, onUpdateWorkout, onFinish
         </div>
       )}
 
-      <div className="screen" style={{ paddingTop: 14 }}>
+      <main className="screen" id="main-content" tabIndex={-1} style={{ paddingTop: 14 }}>
 
         {/* Exercise tabs */}
         <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
@@ -313,9 +316,9 @@ export default function WorkoutScreen({ activeWorkout, onUpdateWorkout, onFinish
           <div className="row-between mb-8">
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="row gap-8">
-                <h2 className="h3" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <h1 className="h3" style={{ overflowWrap: 'anywhere' }}>
                   {ex.name}
-                </h2>
+                </h1>
                 {isPR && <span className="tag tag-pr" style={{ flexShrink: 0 }}>PR</span>}
               </div>
               <p className="caption" style={{ marginTop: 4 }}>{ex.muscles.join(' · ')}</p>
@@ -438,10 +441,10 @@ export default function WorkoutScreen({ activeWorkout, onUpdateWorkout, onFinish
 
         {/* Rest info */}
         <div className="card-2 mt-10" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ fontSize: 20 }}>⏱</span>
+          <Timer size={20} aria-hidden="true" />
           <div>
             <p style={{ fontSize: 13, fontWeight: 600 }}>
-              Descanso: {Math.round(ex.rest.recommended / 60)}–{Math.round(ex.rest.max / 60)} min
+              Descanso: {ex.rest.recommended}s (até {ex.rest.max}s)
             </p>
             <p className="caption">Denso para hipertrofia e queima de gordura</p>
           </div>
@@ -458,7 +461,7 @@ export default function WorkoutScreen({ activeWorkout, onUpdateWorkout, onFinish
                   : 'Opcional depois da musculação'}
               </p>
             </div>
-            {(cardio.type || cardio.durationMin) && (
+            {!!(cardio.type || cardio.durationMin) && (
               <button
                 type="button"
                 className="btn btn-ghost"
@@ -512,6 +515,7 @@ export default function WorkoutScreen({ activeWorkout, onUpdateWorkout, onFinish
                 min="0"
                 inputMode="numeric"
                 placeholder="minutos"
+                aria-label="Duração do cardio em minutos"
                 value={cardio.durationMin || ''}
                 onChange={event => updateCardio({ durationMin: Math.max(0, parseInt(event.target.value) || 0) })}
                 style={{
@@ -553,7 +557,7 @@ export default function WorkoutScreen({ activeWorkout, onUpdateWorkout, onFinish
                   style={{ fontSize: 14 }}
                   onClick={onFinishWorkout}
                 >
-                  🏁 Finalizar
+                  <Flag size={18} aria-hidden="true" /> Finalizar
                 </button>
                 <button
                   className="btn btn-ghost w-full"
@@ -570,11 +574,11 @@ export default function WorkoutScreen({ activeWorkout, onUpdateWorkout, onFinish
               style={{ fontSize: 16, padding: '18px', borderRadius: 'var(--r-xl)', opacity: allDone() ? 1 : 0.7 }}
               onClick={() => allDone() ? onFinishWorkout() : setConfirmFinish(true)}
             >
-              🏁 Finalizar Treino
+              <Flag size={18} aria-hidden="true" /> Finalizar treino
             </button>
           )}
         </div>
-      </div>
+      </main>
 
     </div>
   )
@@ -596,30 +600,36 @@ function SetRow({ setNum, set, repRange, isPlanned, categoryColor, onWeightChang
       <div className="input-group" style={{
         borderColor: set.completed ? 'rgba(6,214,160,.3)' : undefined,
       }}>
-        <button className="input-adj" onClick={() => onWeightChange(Math.max(0, (set.weight || 0) - 2.5))} disabled={disabled}>−</button>
+        <button className="input-adj" aria-label={`Diminuir carga da série ${setNum}`} onClick={() => onWeightChange(Math.max(0, (set.weight || 0) - 2.5))} disabled={disabled || set.completed}>−</button>
         <input
           type="number"
+          aria-label={`Carga em kg da série ${setNum}`}
+          inputMode="decimal"
+          min="0"
           value={set.weight || ''}
           onChange={e => onWeightChange(parseFloat(e.target.value) || 0)}
           placeholder="0"
           disabled={disabled || set.completed}
         />
-        <button className="input-adj" onClick={() => onWeightChange((set.weight || 0) + 2.5)} disabled={disabled}>+</button>
+        <button className="input-adj" aria-label={`Aumentar carga da série ${setNum}`} onClick={() => onWeightChange((set.weight || 0) + 2.5)} disabled={disabled || set.completed}>+</button>
       </div>
 
       {/* Reps — show target range as placeholder */}
       <div className="input-group" style={{
         borderColor: set.completed ? 'rgba(6,214,160,.3)' : undefined,
       }}>
-        <button className="input-adj" onClick={() => onRepsChange(Math.max(1, (set.reps || repRange[0]) - 1))} disabled={disabled}>−</button>
+        <button className="input-adj" aria-label={`Diminuir repetições da série ${setNum}`} onClick={() => onRepsChange(Math.max(1, (set.reps || repRange[0]) - 1))} disabled={disabled || set.completed}>−</button>
         <input
           type="number"
+          aria-label={`Repetições da série ${setNum}`}
+          inputMode="numeric"
+          min="1"
           value={set.reps || ''}
           onChange={e => onRepsChange(parseInt(e.target.value) || 0)}
           placeholder={`${repRange[0]}`}
           disabled={disabled || set.completed}
         />
-        <button className="input-adj" onClick={() => onRepsChange((set.reps || repRange[0]) + 1)} disabled={disabled}>+</button>
+        <button className="input-adj" aria-label={`Aumentar repetições da série ${setNum}`} onClick={() => onRepsChange((set.reps || repRange[0]) + 1)} disabled={disabled || set.completed}>+</button>
       </div>
 
       {/* Complete */}
