@@ -14,6 +14,7 @@ export const PROGRAMS = {
           { exerciseId: 'bench-press',   sets: 3, repRange: [8, 10] },
           { exerciseId: 'overhead-press',sets: 2, repRange: [8, 10] },
           { exerciseId: 'incline-press', sets: 2, repRange: [10, 12] },
+          { exerciseId: 'machine-fly',   sets: 2, repRange: [12, 15] },
           { exerciseId: 'lateral-raise', sets: 2, repRange: [12, 20]},
           { exerciseId: 'triceps-pushdown', sets: 2, repRange: [12, 15]},
         ],
@@ -26,6 +27,7 @@ export const PROGRAMS = {
         exercises: [
           { exerciseId: 'pullup',       sets: 3, repRange: [6, 10] },
           { exerciseId: 'barbell-row',   sets: 3, repRange: [8, 12] },
+          { exerciseId: 'lat-pulldown', sets: 2, repRange: [10, 12] },
           { exerciseId: 'seated-cable-row', sets: 2, repRange: [10, 12] },
           { exerciseId: 'face-pull',    sets: 2, repRange: [15, 20]},
           { exerciseId: 'bicep-curl',   sets: 2, repRange: [10, 15]},
@@ -41,6 +43,7 @@ export const PROGRAMS = {
           { exerciseId: 'romanian-deadlift',  sets: 3, repRange: [8, 12] },
           { exerciseId: 'leg-press',          sets: 2, repRange: [10, 15] },
           { exerciseId: 'leg-curl',           sets: 2, repRange: [12, 15]},
+          { exerciseId: 'leg-extension',      sets: 2, repRange: [12, 20] },
           { exerciseId: 'calf-raise',         sets: 2, repRange: [15, 25]},
           { exerciseId: 'lateral-raise',      sets: 2, repRange: [12, 20]},
           { exerciseId: 'wrist-curl',         sets: 2, repRange: [12, 20]},
