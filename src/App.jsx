@@ -8,6 +8,7 @@ import CloudSync from './components/CloudSync.jsx'
 import GenderSelectScreen from './components/GenderSelectScreen.jsx'
 import RestTimerOverlay from './components/RestTimerOverlay.jsx'
 import { EXERCISES } from './data/exercises.js'
+import { DEFAULT_GYM_SPLIT, getProgramId } from './data/programs.js'
 import { saveToCloud, getSession } from './services/supabase.js'
 
 const STORAGE_KEY = 'forge_data_v1'
@@ -46,6 +47,7 @@ export default function App() {
   const [activeWorkout, setActiveWorkout] = useState(null)
   const [gender, setGender] = useState(null)
   const [trainingMode, setTrainingMode] = useState('gym')
+  const [gymSplit, setGymSplit] = useState(DEFAULT_GYM_SPLIT)
   const [cloudSync, setCloudSync] = useState({ state: 'idle', time: null })
   const [restTimer, setRestTimer] = useState(null)
   const hydratedRef = useRef(false)
@@ -57,14 +59,12 @@ export default function App() {
     setActiveWorkout(data.activeWorkout ?? null)
     setGender(data.gender ?? null)
     setTrainingMode(data.trainingMode ?? 'gym')
+    setGymSplit(data.gymSplit === 'ppl' ? 'ppl' : DEFAULT_GYM_SPLIT)
     if (data.activeWorkout) setScreen('workout')
   }, [])
 
-  const programId = trainingMode === 'home'
-    ? 'home-calisthenics'
-    : gender === 'female'
-      ? 'lv-ppl-female'
-      : 'lv-ppl'
+  const programId = getProgramId(trainingMode, gender, gymSplit)
+  const cloudData = { history, activeWorkout, gender, trainingMode, gymSplit }
 
   /* ── Auto-sync to Supabase ───────────────────────────── */
   const autoSync = useCallback(async (data) => {
@@ -81,7 +81,8 @@ export default function App() {
 
   useEffect(() => {
     if (gender === null) return
-    saveData({ history, activeWorkout, gender, trainingMode })
+    const data = { history, activeWorkout, gender, trainingMode, gymSplit }
+    saveData(data)
 
     if (!hydratedRef.current) {
       hydratedRef.current = true
@@ -89,10 +90,10 @@ export default function App() {
     }
 
     const id = setTimeout(() => {
-      autoSync({ history, activeWorkout, gender, trainingMode })
+      autoSync(data)
     }, 1200)
     return () => clearTimeout(id)
-  }, [history, activeWorkout, gender, trainingMode, autoSync])
+  }, [history, activeWorkout, gender, trainingMode, gymSplit, autoSync])
 
   useEffect(() => {
     if (!restTimer) return
@@ -125,12 +126,12 @@ export default function App() {
 
   function handleGenderSelect(g) {
     setGender(g)
-    saveData({ history, activeWorkout, gender: g, trainingMode })
+    saveData({ ...cloudData, gender: g })
   }
 
   function handleTrainingModeChange(mode) {
     setTrainingMode(mode)
-    saveData({ history, activeWorkout, gender, trainingMode: mode })
+    saveData({ ...cloudData, trainingMode: mode })
   }
 
   function startWorkout(day) {
@@ -180,13 +181,14 @@ export default function App() {
     if (loaded.activeWorkout !== undefined) setActiveWorkout(loaded.activeWorkout)
     if (loaded.gender) setGender(loaded.gender)
     if (loaded.trainingMode) setTrainingMode(loaded.trainingMode)
+    if (loaded.gymSplit === 'ppl' || loaded.gymSplit === DEFAULT_GYM_SPLIT) {
+      setGymSplit(loaded.gymSplit)
+    }
   }
 
   if (gender === null) {
     return <GenderSelectScreen onSelect={handleGenderSelect} />
   }
-
-  const cloudData = { history, activeWorkout, gender, trainingMode }
 
   function renderScreen() {
     switch (screen) {
@@ -226,6 +228,8 @@ export default function App() {
             programId={programId}
             gender={gender}
             trainingMode={trainingMode}
+            gymSplit={gymSplit}
+            onChangeGymSplit={setGymSplit}
             onStartWorkout={startWorkout}
             onChangeTrainingMode={handleTrainingModeChange}
             onChangeGender={() => setGender(null)}

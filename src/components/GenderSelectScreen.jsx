@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { ArrowRight, Check, Dumbbell } from 'lucide-react'
 
 const OPTIONS = [
-  { id: 'male', label: 'Masculino', program: 'Massa e força', desc: 'Push, Pull e Pernas com volume reduzido.' },
-  { id: 'female', label: 'Feminino', program: 'Glúteos e força', desc: 'Pernas, glúteos e membros superiores.' },
+  { id: 'male', label: 'Masculino', program: 'Hipertrofia e condicionamento', desc: 'PPL ou Upper/Lower com baixo volume e progressão de carga.' },
+  { id: 'female', label: 'Feminino', program: 'Glúteos e hipertrofia', desc: 'PPL ou Upper/Lower com ênfase em glúteos e baixo volume.' },
 ]
 
 export default function GenderSelectScreen({ onSelect }) {

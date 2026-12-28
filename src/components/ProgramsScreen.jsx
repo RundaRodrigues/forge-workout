@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { House, Dumbbell, Eye, Play, Settings2 } from 'lucide-react'
-import { PROGRAMS } from '../data/programs.js'
+import { getProgramId, PROGRAMS } from '../data/programs.js'
 import { calcPlannedWorkoutCalories, formatCalories } from '../data/calories.js'
 import WorkoutPreviewModal from './WorkoutPreviewModal.jsx'
 
@@ -9,10 +9,20 @@ const GENDER_LABELS = {
   female: { icon: '♀', label: 'Feminino',  color: '#c084fc' },
 }
 
+const GYM_SPLITS = [
+  { id: 'ppl', label: 'PPL' },
+  { id: 'upper-lower', label: 'Upper/Lower' },
+]
+
 function getWeekLabel(day, gender) {
-  if (day.id === 'push' || day.id === 'home-push') return 'P'
-  if (day.id === 'pull') return 'Pu'
-  if (day.id === 'legs') return gender === 'female' ? 'G' : 'L'
+  if (day.id === 'upper-a') return 'UA'
+  if (day.id === 'upper-b') return 'UB'
+  if (day.id === 'lower-a') return gender === 'female' ? 'GA' : 'LA'
+  if (day.id === 'lower-b') return gender === 'female' ? 'GB' : 'LB'
+  if (day.id === 'conditioning') return 'Cond.'
+  if (day.id === 'push' || day.id === 'home-push') return 'Push'
+  if (day.id === 'pull') return 'Pull'
+  if (day.id === 'legs') return gender === 'female' ? 'Glút.' : 'Per.'
   if (day.id === 'home-pull') return 'Bar'
   if (day.id === 'home-legs') return 'Per'
   if (day.id === 'home-core') return 'Core'
@@ -24,18 +34,16 @@ export default function ProgramsScreen({
   programId,
   gender,
   trainingMode,
+  gymSplit,
+  onChangeGymSplit,
   onStartWorkout,
   onChangeTrainingMode,
   onChangeGender,
 }) {
-  const program = PROGRAMS[programId] ?? PROGRAMS['lv-ppl']
+  const program = PROGRAMS[programId] ?? PROGRAMS[getProgramId(trainingMode, gender, gymSplit)]
   const [previewDay, setPreviewDay] = useState(null)
   const genderInfo = GENDER_LABELS[gender] ?? GENDER_LABELS.male
-  const weeklyPlan = [
-    ...Array.from({ length: 5 }, (_, i) => getWeekLabel(program.days[i % program.days.length], gender)),
-    '–',
-    '–',
-  ]
+  const weeklyPlan = [1, 2, 3, 4, 5, 6, 0].map(dow => program.days[program.workoutDays.indexOf(dow)])
   const isHomeProgram = trainingMode === 'home'
 
   return (
@@ -65,26 +73,8 @@ export default function ProgramsScreen({
         </div>
       </div>
 
-      <div className="program-summary mt-16">
-        <div className="row gap-12">
-          {isHomeProgram ? <House size={24} aria-hidden="true" /> : <Dumbbell size={24} aria-hidden="true" />}
-          <div>
-            <p style={{ fontSize: 14, fontWeight: 700 }}>
-              {isHomeProgram ? 'Casa: Barra + Calistenia' : 'Foco Massa + Queima'}
-            </p>
-            <p className="caption mt-8">
-              {isHomeProgram
-                ? 'Costas na barra fixa, empurrar, pernas e core com peso corporal para manter hipertrofia e gasto calórico sem academia.'
-                : gender === 'female'
-                ? 'Glúteos e membros superiores com reps moderadas, descanso curto e volume suficiente para definição.'
-                : 'Reps de hipertrofia, descanso controlado e volume semanal para ganhar massa sem perder densidade.'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <section className="program-mode mt-24" aria-label="Local de treino">
-        <p className="label mb-8">Módulo de treino</p>
+      <section className="program-mode mt-16" aria-label="Local de treino">
+        <p className="label mb-8">Local de treino</p>
         <div className="segmented-control">
           {[
             { id: 'gym', label: 'Academia', icon: Dumbbell },
@@ -107,6 +97,28 @@ export default function ProgramsScreen({
         </div>
       </section>
 
+      {!isHomeProgram && (
+        <section className="program-mode mt-16" aria-labelledby="gym-split-label">
+          <p className="label mb-8" id="gym-split-label">Divisão de treino</p>
+          <div className="segmented-control">
+            {GYM_SPLITS.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                className={`segment ${gymSplit === id ? 'active' : ''}`}
+                aria-pressed={gymSplit === id}
+                onClick={() => onChangeGymSplit(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="caption mt-8">
+            2–3 séries por exercício. Use uma carga desafiadora e aumente aos poucos quando atingir o topo da faixa em todas as séries com boa técnica.
+          </p>
+        </section>
+      )}
+
       <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
         {program.days.map(day => (
           <DayCard
@@ -122,23 +134,23 @@ export default function ProgramsScreen({
         <WorkoutPreviewModal
           day={previewDay}
           onClose={() => setPreviewDay(null)}
-          onStart={(day) => { setPreviewDay(null); onStartWorkout(day) }}
+          onStart={onStartWorkout}
         />
       )}
 
       <section className="weekly-schedule mt-24">
-        <p className="label mb-8">Estrutura semanal</p>
+        <p className="label mb-8">Semana sugerida</p>
         <div style={{ display: 'flex', gap: 6 }}>
           {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d, i) => {
-            const dayLabel = weeklyPlan[i]
-            const isWorkout = dayLabel !== '–'
+            const day = weeklyPlan[i]
+            const dayLabel = day ? getWeekLabel(day, gender) : '–'
             return (
               <div key={d} style={{ flex: 1, textAlign: 'center' }}>
                 <p style={{ fontSize: 10, color: 'var(--text-3)', marginBottom: 4 }}>{d}</p>
-                <div style={{
+                <div title={day?.name ?? 'Descanso'} style={{
                   height: 28, borderRadius: 6,
-                  background: isWorkout ? 'var(--surface-3)' : 'var(--surface)',
-                  color: isWorkout ? 'var(--text)' : 'var(--text-3)',
+                  background: day ? 'var(--surface-3)' : 'var(--surface)',
+                  color: day ? 'var(--text)' : 'var(--text-3)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   fontSize: 11, fontWeight: 700,
                 }}>
@@ -149,7 +161,7 @@ export default function ProgramsScreen({
           })}
         </div>
         <p className="caption mt-12">
-          Seg–Sex = {weeklyPlan.slice(0, 5).join(' / ')} · fim de semana = descanso
+          O Início sugere a próxima sessão da sequência nos dias de treino.
         </p>
       </section>
 

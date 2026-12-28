@@ -4,17 +4,17 @@
 /* ─── Design tokens ─────────────────────────────────────── */
 :root {
   color-scheme: dark;
-  --bg:          #121414;
-  --surface:     #1a1d1d;
-  --surface-2:   #232727;
-  --surface-3:   #2c3131;
-  --border:      rgba(255,255,255,0.07);
-  --border-2:    rgba(255,255,255,0.13);
+  --bg:          #101312;
+  --surface:     #171c19;
+  --surface-2:   #202722;
+  --surface-3:   #29332c;
+  --border:      rgba(221,245,224,0.09);
+  --border-2:    rgba(221,245,224,0.16);
 
   --red:         #ff8075;
-  --orange:      #ff8075;
-  --grad:        linear-gradient(#ff8075, #ff8075);
-  --grad-glow:   #262323;
+  --orange:      #c5f36a;
+  --grad:        linear-gradient(135deg, #c5f36a 0%, #9cdd54 100%);
+  --grad-glow:   rgba(160, 218, 82, .12);
 
   --blue:        #4cc9f0;
   --blue-dim:    rgba(76,201,240,.15);
@@ -30,9 +30,9 @@
   --safe-t:      env(safe-area-inset-top, 0px);
 
   --r-sm: 8px;
-  --r-md: 8px;
-  --r-lg: 8px;
-  --r-xl: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 18px;
 }
 
 /* ─── Base ───────────────────────────────────────────────── */
