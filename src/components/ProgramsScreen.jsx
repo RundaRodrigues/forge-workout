@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { House, Dumbbell, Eye, Play, Settings2 } from 'lucide-react'
+import { House, Dumbbell, Eye, Play, Settings2, Bell, BellOff } from 'lucide-react'
 import { getProgramId, PROGRAMS } from '../data/programs.js'
 import { calcPlannedWorkoutCalories, formatCalories } from '../data/calories.js'
 import WorkoutPreviewModal from './WorkoutPreviewModal.jsx'
@@ -39,10 +39,24 @@ export default function ProgramsScreen({
   onStartWorkout,
   onChangeTrainingMode,
   onChangeGender,
+  restNotificationsEnabled,
+  onEnableRestNotifications,
+  onDisableRestNotifications,
+  workoutReminderEnabled,
+  workoutReminderTime,
+  onEnableWorkoutReminder,
+  onDisableWorkoutReminder,
+  onChangeWorkoutReminderTime,
 }) {
   const program = PROGRAMS[programId] ?? PROGRAMS[getProgramId(trainingMode, gender, gymSplit)]
   const [previewDay, setPreviewDay] = useState(null)
   const genderInfo = GENDER_LABELS[gender] ?? GENDER_LABELS.male
+  const notificationsSupported = typeof window !== 'undefined' && 'Notification' in window
+  const notificationPermission = notificationsSupported ? Notification.permission : 'unsupported'
+  const notificationsEnabled = restNotificationsEnabled && notificationPermission === 'granted'
+  const workoutReminderIsEnabled = workoutReminderEnabled && notificationPermission === 'granted'
+  const [notificationMessage, setNotificationMessage] = useState('')
+  const [workoutReminderMessage, setWorkoutReminderMessage] = useState('')
   const weeklyPlan = [1, 2, 3, 4, 5, 6, 0].map(dow => program.days[program.workoutDays.indexOf(dow)])
   const isHomeProgram = trainingMode === 'home'
 
@@ -118,6 +132,105 @@ export default function ProgramsScreen({
           </p>
         </section>
       )}
+
+      <section className="program-mode mt-16" aria-labelledby="rest-notifications-label">
+        <p className="label mb-8" id="rest-notifications-label">Alertas do descanso</p>
+        <div className="row-between" style={{ gap: 12 }}>
+          <div style={{ minWidth: 0 }}>
+            <p style={{ fontSize: 13, fontWeight: 600 }}>
+              {notificationsEnabled ? 'Notificações ativadas' : 'Avisar quando o descanso acabar'}
+            </p>
+            <p className="caption mt-8">
+              {notificationPermission === 'unsupported'
+                ? 'Este navegador não oferece notificações do sistema.'
+                : notificationPermission === 'denied'
+                  ? 'A permissão foi bloqueada. Altere-a nas configurações do navegador.'
+                  : 'Mostra um alerta do sistema se o app estiver em segundo plano.'}
+            </p>
+          </div>
+          {notificationsEnabled ? (
+            <button
+              className="btn btn-ghost"
+              style={{ fontSize: 12, padding: '8px 12px', flexShrink: 0 }}
+              onClick={onDisableRestNotifications}
+            >
+              <BellOff size={16} aria-hidden="true" /> Desativar
+            </button>
+          ) : (
+            <button
+              className="btn btn-ghost"
+              style={{ fontSize: 12, padding: '8px 12px', flexShrink: 0 }}
+              disabled={!notificationsSupported || notificationPermission === 'denied'}
+              onClick={async () => {
+                const enabled = await onEnableRestNotifications()
+                setNotificationMessage(enabled ? '' : 'Não foi possível ativar as notificações.')
+              }}
+            >
+              <Bell size={16} aria-hidden="true" /> Ativar
+            </button>
+          )}
+        </div>
+        {notificationMessage && <p className="caption mt-8" role="status">{notificationMessage}</p>}
+      </section>
+
+      <section className="program-mode mt-16" aria-labelledby="workout-reminder-label">
+        <p className="label mb-8" id="workout-reminder-label">Lembrete para finalizar</p>
+        <div className="row-between" style={{ gap: 12 }}>
+          <div style={{ minWidth: 0 }}>
+            <p style={{ fontSize: 13, fontWeight: 600 }}>
+              {workoutReminderIsEnabled ? 'Lembrete diário ativado' : 'Lembrar de finalizar o treino'}
+            </p>
+            <p className="caption mt-8">
+              {notificationPermission === 'unsupported'
+                ? 'Este navegador não oferece notificações do sistema.'
+                : notificationPermission === 'denied'
+                  ? 'A permissão foi bloqueada. Altere-a nas configurações do navegador.'
+                  : 'Avisa uma vez no dia se um treino iniciado hoje continuar aberto.'}
+            </p>
+          </div>
+          {workoutReminderIsEnabled ? (
+            <button
+              className="btn btn-ghost"
+              style={{ fontSize: 12, padding: '8px 12px', flexShrink: 0 }}
+              onClick={onDisableWorkoutReminder}
+            >
+              <BellOff size={16} aria-hidden="true" /> Desativar
+            </button>
+          ) : (
+            <button
+              className="btn btn-ghost"
+              style={{ fontSize: 12, padding: '8px 12px', flexShrink: 0 }}
+              disabled={!notificationsSupported || notificationPermission === 'denied'}
+              onClick={async () => {
+                const enabled = await onEnableWorkoutReminder()
+                setWorkoutReminderMessage(enabled ? '' : 'Não foi possível ativar o lembrete.')
+              }}
+            >
+              <Bell size={16} aria-hidden="true" /> Ativar
+            </button>
+          )}
+        </div>
+        <label className="caption mt-12" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          Horário do lembrete
+          <input
+            type="time"
+            value={workoutReminderTime}
+            onChange={event => onChangeWorkoutReminderTime(event.target.value)}
+            aria-label="Horário do lembrete para finalizar o treino"
+            style={{
+              marginLeft: 'auto',
+              padding: '8px 10px',
+              color: 'var(--text)',
+              background: 'var(--surface-2)',
+              border: '1px solid var(--border-2)',
+              borderRadius: 8,
+              font: 'inherit',
+              colorScheme: 'dark',
+            }}
+          />
+        </label>
+        {workoutReminderMessage && <p className="caption mt-8" role="status">{workoutReminderMessage}</p>}
+      </section>
 
       <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
         {program.days.map(day => (

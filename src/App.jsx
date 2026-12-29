@@ -12,6 +12,17 @@ import { DEFAULT_GYM_SPLIT, getProgramId } from './data/programs.js'
 import { saveToCloud, getSession } from './services/supabase.js'
 
 const STORAGE_KEY = 'forge_data_v1'
+const NOTIFICATIONS_KEY = 'forge_rest_notifications_v1'
+const WORKOUT_REMINDER_ENABLED_KEY = 'forge_workout_reminder_enabled_v1'
+const WORKOUT_REMINDER_TIME_KEY = 'forge_workout_reminder_time_v1'
+const WORKOUT_REMINDER_LAST_DATE_KEY = 'forge_workout_reminder_last_date_v1'
+
+function localDateKey(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 function loadData() {
   try {
@@ -50,7 +61,37 @@ export default function App() {
   const [gymSplit, setGymSplit] = useState(DEFAULT_GYM_SPLIT)
   const [cloudSync, setCloudSync] = useState({ state: 'idle', time: null })
   const [restTimer, setRestTimer] = useState(null)
+  const [restNotificationsEnabled, setRestNotificationsEnabled] = useState(() => {
+    try {
+      return localStorage.getItem(NOTIFICATIONS_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+  const [workoutReminderEnabled, setWorkoutReminderEnabled] = useState(() => {
+    try {
+      return localStorage.getItem(WORKOUT_REMINDER_ENABLED_KEY) === 'true'
+    } catch {
+      return false
+    }
+  })
+  const [workoutReminderTime, setWorkoutReminderTime] = useState(() => {
+    try {
+      const savedTime = localStorage.getItem(WORKOUT_REMINDER_TIME_KEY)
+      if (!savedTime || savedTime === '21:00') {
+        localStorage.setItem(WORKOUT_REMINDER_TIME_KEY, '23:30')
+        return '23:30'
+      }
+      return /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(savedTime) ? savedTime : '23:30'
+    } catch {
+      return '21:00'
+    }
+  })
   const hydratedRef = useRef(false)
+  const completedRestTimerRef = useRef(null)
+  const workoutReminderFiredRef = useRef(null)
+  const activeWorkoutRef = useRef(activeWorkout)
+  activeWorkoutRef.current = activeWorkout
   // 'idle' | 'syncing' | 'done' | 'error'
 
   useEffect(() => {
@@ -99,11 +140,91 @@ export default function App() {
     if (!restTimer) return
     const id = setInterval(() => {
       if (getRestRemaining(restTimer) > 0) return
+      if (completedRestTimerRef.current === restTimer.startedAt) return
+      completedRestTimerRef.current = restTimer.startedAt
       if ('vibrate' in navigator) navigator.vibrate([100, 50, 100])
+      if (
+        restNotificationsEnabled &&
+        document.hidden &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
+        const notification = new Notification('Descanso finalizado', {
+          body: `Hora de voltar ao treino${restTimer.exerciseName ? `: ${restTimer.exerciseName}` : ''}.`,
+          tag: 'forge-rest-timer',
+        })
+        notification.onclick = () => {
+          window.focus()
+          notification.close()
+        }
+      }
       setRestTimer(null)
     }, 250)
     return () => clearInterval(id)
-  }, [restTimer])
+  }, [restTimer, restNotificationsEnabled])
+
+  useEffect(() => {
+    if (
+      !workoutReminderEnabled ||
+      !activeWorkout ||
+      !('Notification' in window) ||
+      Notification.permission !== 'granted'
+    ) return
+
+    const now = new Date()
+    const startedAt = new Date(activeWorkout.startTime)
+    if (localDateKey(startedAt) !== localDateKey(now)) return
+
+    const today = localDateKey(now)
+    let lastReminderDate = null
+    try {
+      lastReminderDate = localStorage.getItem(WORKOUT_REMINDER_LAST_DATE_KEY)
+    } catch { /* session ref still prevents duplicate reminders */ }
+    if (lastReminderDate === today || workoutReminderFiredRef.current === today) return
+
+    const [hour, minute] = workoutReminderTime.split(':').map(Number)
+    const reminderAt = new Date(now)
+    reminderAt.setHours(hour, minute, 0, 0)
+    if (startedAt.getTime() >= reminderAt.getTime()) return
+    const delay = Math.max(0, reminderAt.getTime() - Date.now())
+
+    const id = setTimeout(() => {
+      const firedAt = new Date()
+      const reminderDate = localDateKey(firedAt)
+      const currentWorkout = activeWorkoutRef.current
+      if (
+        !currentWorkout ||
+        localDateKey(new Date(currentWorkout.startTime)) !== reminderDate ||
+        reminderDate !== today ||
+        workoutReminderFiredRef.current === reminderDate
+      ) return
+
+      let lastDate = null
+      try {
+        lastDate = localStorage.getItem(WORKOUT_REMINDER_LAST_DATE_KEY)
+      } catch { /* session ref prevents duplicate reminders */ }
+      if (lastDate === reminderDate) return
+
+      workoutReminderFiredRef.current = reminderDate
+      try {
+        localStorage.setItem(WORKOUT_REMINDER_LAST_DATE_KEY, reminderDate)
+      } catch { /* reminder still shows for this session */ }
+
+      try {
+        const notification = new Notification('Finalize seu treino', {
+          body: 'Seu treino de hoje ainda está em andamento. Abra o app para finalizá-lo.',
+          tag: `forge-workout-reminder-${reminderDate}`,
+        })
+        notification.onclick = () => {
+          window.focus()
+          setScreen('workout')
+          notification.close()
+        }
+      } catch { /* browser may block notifications while the app is suspended */ }
+    }, delay)
+
+    return () => clearTimeout(id)
+  }, [activeWorkout, workoutReminderEnabled, workoutReminderTime])
 
   /* ── Actions ─────────────────────────────────────────── */
   const navigate = useCallback((nextScreen) => {
@@ -112,6 +233,7 @@ export default function App() {
   }, [])
 
   function startRestTimer(duration, exerciseName) {
+    completedRestTimerRef.current = null
     setRestTimer({
       duration,
       exerciseName,
@@ -122,6 +244,52 @@ export default function App() {
 
   function addRestTime(seconds) {
     setRestTimer(timer => timer ? { ...timer, duration: timer.duration + seconds } : timer)
+  }
+
+  async function enableRestNotifications() {
+    if (!('Notification' in window)) return false
+    let permission = Notification.permission
+    if (permission === 'default') permission = await Notification.requestPermission()
+    if (permission !== 'granted') return false
+    setRestNotificationsEnabled(true)
+    try {
+      localStorage.setItem(NOTIFICATIONS_KEY, 'true')
+    } catch { /* preference stays active for this session */ }
+    return true
+  }
+
+  async function enableWorkoutReminder() {
+    if (!('Notification' in window)) return false
+    let permission = Notification.permission
+    if (permission === 'default') permission = await Notification.requestPermission()
+    if (permission !== 'granted') return false
+    setWorkoutReminderEnabled(true)
+    try {
+      localStorage.setItem(WORKOUT_REMINDER_ENABLED_KEY, 'true')
+    } catch { /* preference stays active for this session */ }
+    return true
+  }
+
+  function disableWorkoutReminder() {
+    setWorkoutReminderEnabled(false)
+    try {
+      localStorage.setItem(WORKOUT_REMINDER_ENABLED_KEY, 'false')
+    } catch { /* preference stays off for this session */ }
+  }
+
+  function updateWorkoutReminderTime(time) {
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) return
+    setWorkoutReminderTime(time)
+    try {
+      localStorage.setItem(WORKOUT_REMINDER_TIME_KEY, time)
+    } catch { /* time stays set for this session */ }
+  }
+
+  function disableRestNotifications() {
+    setRestNotificationsEnabled(false)
+    try {
+      localStorage.setItem(NOTIFICATIONS_KEY, 'false')
+    } catch { /* preference stays off for this session */ }
   }
 
   function handleGenderSelect(g) {
@@ -233,6 +401,14 @@ export default function App() {
             onStartWorkout={startWorkout}
             onChangeTrainingMode={handleTrainingModeChange}
             onChangeGender={() => setGender(null)}
+            restNotificationsEnabled={restNotificationsEnabled}
+            onEnableRestNotifications={enableRestNotifications}
+            onDisableRestNotifications={disableRestNotifications}
+            workoutReminderEnabled={workoutReminderEnabled}
+            workoutReminderTime={workoutReminderTime}
+            onEnableWorkoutReminder={enableWorkoutReminder}
+            onDisableWorkoutReminder={disableWorkoutReminder}
+            onChangeWorkoutReminderTime={updateWorkoutReminderTime}
           />
         )
       default:
